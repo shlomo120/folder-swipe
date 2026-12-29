@@ -8,6 +8,10 @@
 
 אפליקציה ל-Windows שנבנתה ב-Electron, עם ממשק בעברית.
 
+[![Folder Swipe ב-28 שניות](docs/promo.gif)](docs/promo.mp4)
+
+[לצפייה בסרטון עם סאונד](docs/promo.mp4)
+
 ![קובץ PDF עם שם מוצע](docs/sort.png)
 
 ## מה יש בה

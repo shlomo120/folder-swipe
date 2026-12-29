@@ -6,6 +6,10 @@ Sort a messy folder one file at a time. Pick a folder such as Downloads, see a p
 
 A Windows desktop app built with Electron. The interface is in Hebrew.
 
+[![Folder Swipe in 28 seconds](docs/promo.gif)](docs/promo.mp4)
+
+[Watch the video with sound](docs/promo.mp4)
+
 ![A PDF with a suggested name](docs/sort.png)
 
 ## What it does
