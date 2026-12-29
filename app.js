@@ -365,7 +365,7 @@ function drawBulk(title, text, groups) {
         lastBox = at; bulkSum();
       };
       return el('div', { className: 'file' }, box, el('span', { className: 'n', textContent: f.name, dir: 'auto' }), el('span', { className: 's', textContent: new Date(f.mtime).toLocaleDateString('he') }), el('span', { className: 's', textContent: size(f.size) }),
-        ...(f.mark === 'keep' ? [el('span', { className: 's', textContent: 'נשמר' })] : [el('button', { textContent: 'הצג', onclick: () => openFromBulk(f) })]));
+        ...(f.mark === 'keep' ? [el('span', { className: 's', textContent: 'נשמר' })] : []), el('button', { textContent: 'הצג', onclick: () => openFromBulk(f) }));
     }))));
   bulkSum();
 }
