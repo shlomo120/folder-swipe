@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src fswipe:; style-src 'unsafe-inline' blob: data:; img-src blob: data:; font-src blob: data:; media-src blob: data:">
+<style>
+  html{color-scheme:light} body{margin:0;background:#e9e8e4;font:14px "Segoe UI",sans-serif;color:#1b1b1d}
+  .docx-wrapper{background:none!important;padding:20px!important} #out{min-height:100vh}
+  .pptx-preview-wrapper{height:auto!important;overflow:visible!important;margin:0 auto!important;background:none!important}
+  nav{position:sticky;top:0;left:0;display:flex;gap:4px;padding:8px;background:#e9e8e4;overflow-x:auto;z-index:1}
+  nav button{font:inherit;border:1px solid #b9b8b2;background:#fff;border-radius:6px;padding:4px 12px;white-space:nowrap;cursor:pointer}
+  nav button[aria-pressed=true]{background:#1b1b1d;color:#fff;border-color:#1b1b1d}
+  table{border-collapse:collapse;background:#fff} td{border:1px solid #d5d4ce;padding:4px 8px;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  tr:first-child td{font-weight:600;background:#f5f4f0} p{padding:8px 12px;margin:0}
+</style>
+<div id="out"></div><script src="preview.js"></script>

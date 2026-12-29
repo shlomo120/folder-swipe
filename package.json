@@ -1,0 +1,62 @@
+{
+  "name": "folder-swipe",
+  "productName": "Folder Swipe",
+  "version": "0.2.1",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test.js",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "docx-preview": "0.4.1",
+    "jszip": "3.10.2",
+    "pdfjs-dist": "6.5.438",
+    "pptx-preview": "1.0.7",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "description": "Sort a folder one file at a time",
+  "author": "Folder Swipe",
+  "build": {
+    "appId": "folder.swipe",
+    "directories": {
+      "output": "dist"
+    },
+    "electronLanguages": [
+      "he",
+      "en-US"
+    ],
+    "npmRebuild": false,
+    "files": [
+      "main.js",
+      "preload.js",
+      "files.js",
+      "office.js",
+      "preview.html",
+      "preview.js",
+      "index.html",
+      "app.js",
+      "app.css",
+      "!node_modules/**/*",
+      "node_modules/jszip/dist/jszip.min.js",
+      "node_modules/docx-preview/dist/docx-preview.min.js",
+      "node_modules/pptx-preview/dist/pptx-preview.umd.js",
+      "node_modules/xlsx/dist/xlsx.full.min.js",
+      "node_modules/pdfjs-dist/build/pdf.min.mjs",
+      "node_modules/pdfjs-dist/build/pdf.worker.min.mjs"
+    ],
+    "win": {
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Folder-Swipe-Setup-${version}.${ext}"
+    }
+  }
+}

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src file: data:; media-src file:; frame-src file: fswipe:; object-src 'none'">
+<title>Folder Swipe</title>
+<link rel="stylesheet" href="app.css">
+<header id="bar">
+  <button id="peekBack" class="main" hidden></button>
+  <button id="folder" title="החלפת תיקייה"></button>
+  <label>סוג <select id="kind"></select></label>
+  <label>גודל <select id="min">
+    <option value="0">הכול</option><option value="102400">מעל 100 KB</option><option value="512000">מעל 500 KB</option><option value="1048576">מעל 1 MB</option><option value="5242880">מעל 5 MB</option><option value="10485760">מעל 10 MB</option><option value="52428800">מעל 50 MB</option><option value="104857600">מעל 100 MB</option>
+  </select></label>
+  <label>סדר <select id="sort">
+    <option value="new">חדש קודם</option><option value="old">ישן קודם</option><option value="big">גדול קודם</option><option value="name">לפי שם</option>
+  </select></label>
+  <button id="toList">רשימה</button><button id="toDups">כפולים</button><button id="toSettings">הגדרות</button>
+  <span id="progress" role="status"></span>
+  <button id="toReview"></button>
+</header>
+
+<main id="home" hidden>
+  <h1>איזו תיקייה מסדרים?</h1>
+  <p>עוברים קובץ אחר קובץ. שום דבר לא נמחק עד שמאשרים בסוף.</p>
+  <div class="row"><button id="goDownloads" class="main">תיקיית ההורדות</button><button id="goLast"></button><button id="goPick">תיקייה אחרת…</button></div>
+</main>
+
+<main id="sort-view" hidden>
+  <article id="card">
+    <div id="head">
+      <div id="nameRow" dir="ltr"><button id="suggest" dir="rtl" hidden></button><input id="name" dir="auto" spellcheck="false" aria-label="שם הקובץ" title="F2 לשינוי השם"><span id="ext"></span></div>
+      <div id="nameErr" role="alert"></div>
+      <div id="facts"><strong id="size"></strong><span id="date"></span><span class="gap"></span><button id="show">הצג בתיקייה</button><button id="open">פתח</button></div>
+    </div>
+    <div id="officeAsk" hidden><span></span><button></button></div>
+    <div id="body"></div>
+    <svg class="stamp trash" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 10Q46 56 90 88M86 8Q56 42 8 92"/></svg>
+    <svg class="stamp keep" viewBox="0 0 100 100" aria-hidden="true"><path d="M66 8C30 0 4 26 7 54S38 96 62 91 98 62 92 38 66 6 44 12"/></svg>
+  </article>
+  <aside id="legend" tabindex="0" aria-label="מקרא קיצורי מקלדת"><span class="tab" aria-hidden="true">מקרא</span><div class="panel"><div id="legendList"></div><button id="legendEdit">עריכת קיצורים</button></div></aside>
+  <!-- ltr: left and right are physical here, like the arrow keys and the drag -->
+  <footer dir="ltr">
+    <button id="keep"><kbd>←</kbd> <span dir="rtl">שמור</span></button>
+    <button id="move" dir="rtl">העבר לתיקייה <kbd>↑</kbd></button>
+    <button id="undo" dir="rtl">בטל צעד <kbd>Ctrl+Z</kbd></button>
+    <button id="trash"><span dir="rtl">סמן למחיקה</span> <kbd>→</kbd></button>
+  </footer>
+</main>
+
+<main id="done" hidden>
+  <h1 id="doneTitle"></h1><p id="doneText"></p>
+  <div class="row"><button id="doneReview" class="main"></button><button id="doneUndo">בטל צעד אחרון</button><button id="doneReset">עבור שוב על מה ששמרתי</button><button id="donePick">תיקייה אחרת…</button></div>
+</main>
+
+<main id="bulk" hidden>
+  <h1 id="bulkTitle"></h1><p id="bulkText"></p>
+  <label id="bulkAllRow"><input type="checkbox" id="bulkAll"> בחר הכול</label>
+  <div id="dupRow"><button id="dupClear"></button></div>
+  <div id="bulkList"></div>
+  <div class="row"><button id="bulkTrash" class="danger"></button><button id="bulkKeep"></button><button id="bulkBack">חזרה למיון</button></div>
+</main>
+
+<main id="review" hidden>
+  <h1 id="reviewTitle"></h1>
+  <ul id="report" role="status"></ul>
+  <ul id="list"></ul>
+  <div class="row"><button id="doTrash" class="danger"></button><button id="back">חזרה למיון</button></div>
+</main>
+<dialog id="mover" aria-label="העברה לתיקייה">
+  <form id="moveForm"><input id="moveName" dir="auto" autocomplete="off" spellcheck="false" placeholder="חיפוש, או שם לתיקייה חדשה" aria-label="שם התיקייה"></form>
+  <div id="moveErr" role="alert"></div>
+  <div id="moveList"></div>
+</dialog>
+<dialog id="settings" aria-labelledby="setTitle">
+  <h2 id="setTitle">קיצורי העברה</h2>
+  <p>מקש אחד מעביר את הקובץ שעל המסך ליעד שבחרת. עובד גם כשהמקלדת בעברית.</p>
+  <div id="keyList"></div>
+  <button id="keyNew" class="main">קיצור חדש</button><div id="keyErr" role="alert"></div>
+  <h2>תצוגת Office מדויקת</h2>
+  <label><input type="checkbox" id="officeOn"> הצג Word, Excel ו-PowerPoint דרך Office שבמחשב</label>
+  <p>איטי יותר, ומציג גם קבצים ישנים (doc, ppt). כשהאפשרות כבויה, Office לא מופעל.</p>
+  <button id="setClose">סגור</button>
+</dialog>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</html>
