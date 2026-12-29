@@ -60,6 +60,16 @@ test('list skips folders and unfinished downloads', async () => {
   await fs.mkdir(path.join(d, 'sub'));
   assert.deepEqual((await F.list(d)).map(f => [f.name, f.kind]).sort(), [['a.PDF', 'pdf'], ['noext', 'other']]);
 });
+test('with subfolders: finds them all, skips hidden ones, and files to the top folder', async () => {
+  const d = await dir();
+  for (const n of ['a/b/deep.txt', 'a/x.txt', '.git/h.txt', 'node_modules/n.txt']) { await fs.mkdir(path.dirname(path.join(d, n)), { recursive: true }); await fs.writeFile(path.join(d, n), n); }
+  await fs.writeFile(path.join(d, 'top.txt'), ''); await fs.symlink(path.join(d, '.git'), path.join(d, 'link'), 'junction');
+  assert.deepEqual((await F.list(d, true)).map(f => f.name).sort(), ['deep.txt', 'top.txt', 'x.txt']);
+  assert.deepEqual((await F.list(d)).map(f => f.name), ['top.txt']);
+  assert.equal((await F.moveInto(path.join(d, 'a/b/deep.txt'), 'filed', d)).path, path.join(d, 'filed', 'deep.txt'));
+  await assert.rejects(F.moveInto(path.join(d, 'a', 'x.txt'), 'A', d), /כבר נמצא/);
+  assert.deepEqual([path.join(d, 'a', 'x'), d, path.dirname(d), d + '2', path.join(d, '..', 'x'), 'Z:\\x', path.join(d, '..x')].map(p => F.within(d, p)), [true, false, false, false, false, false, true]);
+});
 test('decisions survive a restart, follow a rename, and lapse when the file changes', async () => {
   const file = path.join(await dir(), 's.json'), f = { path: 'C:\\x\\a.txt', size: 1, mtime: 5 };
   const s = new F.Decisions(file);

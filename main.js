@@ -20,25 +20,28 @@ const OPENABLE = new Set(['pdf', 'docx', 'pptx', 'sheet', 'csv', 'image', 'video
 const officeDir = path.join(app.getPath('temp'), `folder-swipe-${process.pid}`);
 const isKey = c => /^(Key[A-Z]|Digit[0-9])$/.test(c); // the physical key, so it works in Hebrew and in English
 
-const inFolder = p => { if (typeof p !== 'string' || !folder || path.dirname(p) !== folder) throw new Error('הקובץ מחוץ לתיקייה'); return p; };
+const inFolder = p => { if (typeof p !== 'string' || !folder || path.normalize(p) !== p || !F.within(folder, p)) throw new Error('הקובץ מחוץ לתיקייה'); return p; };
 const statOf = async p => { const s = await fs.stat(inFolder(p)); return { path: p, size: s.size, mtime: s.mtimeMs }; };
 
 async function scan(dir) {
-  const files = await F.list(dir);
+  const files = await F.list(dir, state.deep);
   folder = dir;
   state.folder = dir;
   await state.save();
-  return { folder: dir, files: files.map(f => ({ ...f, url: pathToFileURL(f.path).href, mark: state.get(f) })) };
+  return { folder: dir, full: files.length === F.MAX_FILES, files: files.map(f => ({ ...f, rel: path.relative(dir, path.dirname(f.path)), url: pathToFileURL(f.path).href, mark: state.get(f) })) };
 }
 
 async function moved(from, to, created) {
   moves.set(to, { from, created });
-  delete state.items[from]; await state.save();
+  delete state.items[from];
+  // Filed under the same folder: it is sorted, so a scan with subfolders must not bring it back.
+  if (F.within(folder, to)) { const s = await fs.stat(to); state.items[to] = { mark: 'keep', size: s.size, mtime: s.mtimeMs }; }
+  await state.save();
   return to;
 }
 
 const api = {
-  start: () => ({ shortcuts: state.shortcuts, office: state.office, last: state.folder, downloads: app.getPath('downloads') }),
+  start: () => ({ shortcuts: state.shortcuts, office: state.office, deep: state.deep, last: state.folder, downloads: app.getPath('downloads') }),
   scan: dir => scan(dir),
   async pick() {
     const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], defaultPath: folder || app.getPath('downloads') });
@@ -46,7 +49,7 @@ const api = {
   },
   // The renderer sends what it showed; if the file changed since, the mark simply will not hold.
   mark: pairs => state.setAll(pairs.map(([f, mark]) => [{ path: inFolder(f.path), size: f.size, mtime: f.mtime }, ['keep', 'trash'].includes(mark) ? mark : null])),
-  duplicates: async () => (await F.duplicates((await F.list(folder)).filter(f => state.get(f) !== 'trash'))).map(g => g.map(f => f.path)),
+  duplicates: async () => (await F.duplicates((await F.list(folder, state.deep)).filter(f => state.get(f) !== 'trash'))).map(g => g.map(f => f.path)),
   cleanName: (raw, stem) => F.cleanName(raw, stem),
   async setShortcut(code) {
     if (!isKey(code)) throw new Error('אפשר לבחור אות או ספרה');
@@ -58,6 +61,7 @@ const api = {
     return state.shortcuts;
   },
   async removeShortcut(code) { state.shortcuts = state.shortcuts.filter(s => s.code !== code); await state.save(); return state.shortcuts; },
+  async setDeep(on) { state.deep = on === true; await state.save(); return folder ? scan(folder) : null; },
   async setOffice(on) { state.office = on === true; await state.save(); return state.office; },
   /** Office opens the file without its Protected View, so a file that came from the internet needs the user's word first. */
   async office(p, trusted) {
@@ -74,7 +78,7 @@ const api = {
   },
   folders: () => F.folders(folder),
   async move(p, name) {
-    const r = await F.moveInto(inFolder(p), String(name));
+    const r = await F.moveInto(inFolder(p), String(name), folder);
     return moved(p, r.path, r.created);
   },
   async moveByKey(p, code) {
@@ -85,11 +89,11 @@ const api = {
   async moveBack(p) {
     const m = moves.get(p);
     if (!m) throw new Error('אין מה להחזיר');
-    await F.place(p, m.from); moves.delete(p);
+    await F.place(p, m.from); moves.delete(p); delete state.items[p]; await state.save();
     if (m.created) await fs.rmdir(path.dirname(p)).catch(() => {}); // removes it only when empty
   },
   async resetKept() {
-    for (const [p, d] of Object.entries(state.items)) if (path.dirname(p) === folder && d.mark === 'keep') delete state.items[p];
+    for (const [p, d] of Object.entries(state.items)) if ((state.deep ? F.within(folder, p) : path.dirname(p) === folder) && d.mark === 'keep') delete state.items[p];
     await state.save();
     return scan(folder);
   },

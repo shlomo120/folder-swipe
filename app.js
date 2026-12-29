@@ -10,6 +10,7 @@ const size = n => { const u = ['B', 'KB', 'MB', 'GB']; let i = 0; while (n >= 10
 const count = n => n === 1 ? 'קובץ אחד' : `${n.toLocaleString('he')} קבצים`;
 const marked = () => files.filter(f => f.mark === 'trash').sort(SORTS.big);
 const total = l => l.reduce((s, f) => s + f.size, 0);
+const nameCell = f => el('span', { className: 'n' }, el('bdi', { textContent: f.name }), ...(f.rel ? [el('span', { className: 'at', textContent: f.rel })] : []));
 const stem = f => f.ext ? f.name.slice(0, -f.ext.length) : f.name;
 const toast = t => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('on'), 2600); };
 const view = id => { for (const v of ['home', 'sort-view', 'done', 'review', 'bulk']) $(v).hidden = v !== id; $('bar').hidden = id === 'home'; };
@@ -21,6 +22,7 @@ function opened(r) {
   const have = new Set(files.map(f => f.kind)), was = $('kind').value;
   $('kind').replaceChildren(...Object.entries(KIND_NAMES).filter(([k]) => k === 'all' || have.has(k)).map(([k, n]) => el('option', { value: k, textContent: n })));
   $('kind').value = have.has(was) ? was : 'all';
+  if (r.full) toast(`יש כאן יותר מדי קבצים. מוצגים ${files.length.toLocaleString('he')} הראשונים`);
   $('folder').textContent = folder.split(/[\\/]/).filter(Boolean).pop() || folder; $('folder').title = `${folder}\nלחיצה מחליפה תיקייה`;
   next();
 }
@@ -31,7 +33,7 @@ const queue = () => files.filter(f => !f.mark && f.size >= minSize() && ($('kind
 function bar() {
   const m = marked(), left = queue().length;
   $('progress').textContent = left ? `${left === 1 ? 'נשאר' : 'נשארו'} ${count(left)}` : '';
-  $('toReview').textContent = m.length ? `למחיקה: ${m.length} (${size(total(m))})` : 'אין סימונים למחיקה';
+  $('toReview').textContent = m.length ? `למחיקה: ${m.length} (${size(total(m))})` : 'למחיקה: 0';
   $('toReview').disabled = !m.length;
   $('peekBack').hidden = !peek; $('toList').hidden = $('toDups').hidden = !!peek; $('peekBack').textContent = peek?.mode === 'dups' ? 'חזרה לכפולים (Esc)' : 'חזרה לרשימה (Esc)';
   $('undo').disabled = $('doneUndo').disabled = !undo.length;
@@ -48,7 +50,7 @@ function next(f) {
     const m = marked(), filtered = $('kind').value !== 'all' && files.some(x => !x.mark && x.size >= minSize());
     const small = files.filter(x => !x.mark && x.size < minSize()).length;
     $('doneTitle').textContent = !files.length ? 'אין כאן קבצים' : filtered ? `סיימת את כל ה-${KIND_NAMES[$('kind').value]}` : small ? 'עברת על כל הקבצים הגדולים' : 'עברת על כל הקבצים';
-    $('doneText').textContent = !files.length ? 'התיקייה ריקה, או שיש בה רק תיקיות משנה.' : m.length ? `${count(m.length)} מחכים לאישור מחיקה.` : 'אין קבצים שמחכים למחיקה.';
+    $('doneText').textContent = !files.length ? $('deep').checked ? 'לא נמצאו קבצים גם בתיקיות המשנה.' : 'אם יש בה תיקיות משנה, סמן "תיקיות משנה" למעלה.' : m.length ? `${count(m.length)} מחכים לאישור מחיקה.` : 'אין קבצים שמחכים למחיקה.';
     if (small) $('doneText').textContent += ` לפי הגודל שבחרת, ${small === 1 ? 'קובץ קטן אחד לא הוצג' : `${count(small)} קטנים לא הוצגו`}.`;
     $('doneReview').hidden = !m.length; $('doneReview').textContent = `לאישור המחיקה (${size(total(m))})`;
     $('doneReset').hidden = !files.some(x => x.mark === 'keep');
@@ -63,6 +65,7 @@ function fillHead() {
   $('name').value = stem(f); $('ext').textContent = f.ext; nameError(''); $('suggest').hidden = true;
   $('size').textContent = size(f.size);
   $('date').textContent = new Date(f.mtime).toLocaleString('he', { dateStyle: 'medium', timeStyle: 'short' });
+  $('where').textContent = f.rel; $('where').title = f.rel;
   $('open').hidden = ['text', 'html', 'zip', 'other'].includes(f.kind);
 }
 
@@ -308,7 +311,7 @@ const keyName = code => code.slice(-1);
 const target = s => el('span', {}, el('bdi', { textContent: base(s.dir) }), el('small', { textContent: s.dir, dir: 'ltr' }));
 function setShortcuts(list) {
   shortcuts = list;
-  const fixed = [['→', 'סמן למחיקה'], ['←', 'שמור'], ['↑', 'העבר לתיקיית משנה'], ['F2', 'שנה שם'], ['F3', 'קבל את השם המוצע'], ['Ctrl+Z', 'בטל צעד'], ['Esc', 'חזרה לכפולים או לרשימה']];
+  const fixed = [['→', 'סמן למחיקה'], ['←', 'שמור'], ['↑', 'העבר לתיקייה'], ['F2', 'שנה שם'], ['F3', 'קבל את השם המוצע'], ['Ctrl+Z', 'בטל צעד'], ['Esc', 'חזרה לכפולים או לרשימה']];
   $('legendList').replaceChildren(
     ...list.map(s => el('button', { className: 'keyrow', onclick: () => moveByKey(s) }, el('kbd', { textContent: keyName(s.code) }), target(s))),
     ...(list.length ? [] : [el('p', { textContent: 'עוד לא הגדרת קיצורים להעברה.' })]),
@@ -332,6 +335,12 @@ $('settings').addEventListener('keydown', e => {
 });
 const openSettings = async () => { if (busy || (visible('sort-view') && !await commitName())) return; $('keyErr').textContent = ''; $('settings').showModal(); };
 $('toSettings').onclick = $('legendEdit').onclick = openSettings; $('setClose').onclick = () => $('settings').close();
+$('deep').onchange = async e => {
+  const on = e.target.checked; e.target.blur();
+  if (busy || (visible('sort-view') && !await commitName()) || busy) { e.target.checked = !on; return; }
+  busy = true; e.target.disabled = true; toast('סורק…');
+  try { opened(await api.setDeep(on)); } catch (x) { e.target.checked = !on; toast(x.message); } finally { busy = false; e.target.disabled = false; }
+};
 $('officeOn').onchange = async e => { try { officeOn = await api.setOffice(e.target.checked); } catch (x) { toast(x.message); } e.target.checked = officeOn; if (current && visible('sort-view')) preview(current); };
 
 // ---- many files at once: the plain list and the duplicates are the same screen
@@ -364,7 +373,7 @@ function drawBulk(title, text, groups) {
         if (mode === 'dups' && rows.filter(x => x.g === gi).every(x => x.box.checked)) { box.checked = false; toast('עותק אחד חייב להישאר'); }
         lastBox = at; bulkSum();
       };
-      return el('div', { className: 'file' }, box, el('span', { className: 'n', textContent: f.name, dir: 'auto' }), el('span', { className: 's', textContent: new Date(f.mtime).toLocaleDateString('he') }), el('span', { className: 's', textContent: size(f.size) }),
+      return el('div', { className: 'file' }, box, nameCell(f), el('span', { className: 's', textContent: new Date(f.mtime).toLocaleDateString('he') }), el('span', { className: 's', textContent: size(f.size) }),
         ...(f.mark === 'keep' ? [el('span', { className: 's', textContent: 'נשמר' })] : []), el('button', { textContent: 'הצג', onclick: () => openFromBulk(f) }));
     }))));
   bulkSum();
@@ -408,7 +417,7 @@ function review(results) {
   const m = marked();
   $('reviewTitle').textContent = m.length ? `${count(m.length)} למחיקה, ${size(total(m))}` : 'אין קבצים שמחכים למחיקה';
   $('report').replaceChildren(...(results || []));
-  $('list').replaceChildren(...m.map(f => el('li', {}, el('span', { className: 'n', textContent: f.name, dir: 'auto' }), el('span', { className: 's', textContent: size(f.size) }),
+  $('list').replaceChildren(...m.map(f => el('li', {}, nameCell(f), el('span', { className: 's', textContent: size(f.size) }),
     el('button', { textContent: 'הצג בתיקייה', onclick: () => api.show(f.path).catch(e => toast(e.message)) }),
     el('button', { textContent: 'אל תמחק', onclick: async () => { try { await api.mark([[f, 'keep']]); f.mark = 'keep'; for (const u of undo) if (u.marks) u.marks = u.marks.filter(m => m.f !== f); undo = undo.filter(u => !u.marks || u.marks.length); review(); } catch (e) { toast(e.message); } } }))));
   $('doTrash').hidden = !m.length; $('doTrash').textContent = `העבר ${count(m.length)} לסל המיחזור`;
@@ -436,7 +445,8 @@ $('toReview').onclick = $('doneReview').onclick = async () => { if (await commit
 $('back').onclick = () => next(); $('doneReset').onclick = () => run(api.resetKept());
 $('min').value = localStorage.getItem('min') || '0'; // kept between runs and folders
 $('kind').onchange = $('sort').onchange = $('min').onchange = e => { e.target.blur(); localStorage.setItem('min', $('min').value); peek = null; if (visible('bulk') && mode === 'list') showList(); else if (visible('bulk') && e.target === $('min') && !busy) showDups(); else if (visible('review') || visible('bulk')) bar(); else next(); };
-api.start().then(({ last, downloads, shortcuts: list, office }) => {
+api.start().then(({ last, downloads, shortcuts: list, office, deep }) => {
+  $('deep').checked = deep;
   setShortcuts(list); $('officeOn').checked = officeOn = office;
   view('home');
   $('goDownloads').onclick = () => run(api.scan(downloads));

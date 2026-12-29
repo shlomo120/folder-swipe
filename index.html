@@ -14,6 +14,7 @@
   <label>סדר <select id="sort">
     <option value="new">חדש קודם</option><option value="old">ישן קודם</option><option value="big">גדול קודם</option><option value="name">לפי שם</option>
   </select></label>
+  <label title="לעבור גם על הקבצים שבתוך תיקיות המשנה"><input type="checkbox" id="deep"> תיקיות משנה</label>
   <button id="toList">רשימה</button><button id="toDups">כפולים</button><button id="toSettings">הגדרות</button>
   <span id="progress" role="status"></span>
   <button id="toReview"></button>
@@ -30,7 +31,7 @@
     <div id="head">
       <div id="nameRow" dir="ltr"><button id="suggest" dir="rtl" hidden></button><input id="name" dir="auto" spellcheck="false" aria-label="שם הקובץ" title="F2 לשינוי השם"><span id="ext"></span></div>
       <div id="nameErr" role="alert"></div>
-      <div id="facts"><strong id="size"></strong><span id="date"></span><span class="gap"></span><button id="show">הצג בתיקייה</button><button id="open">פתח</button></div>
+      <div id="facts"><strong id="size"></strong><span id="date"></span><span id="where" dir="ltr"></span><span class="gap"></span><button id="show">הצג בתיקייה</button><button id="open">פתח</button></div>
     </div>
     <div id="officeAsk" hidden><span></span><button></button></div>
     <div id="body"></div>

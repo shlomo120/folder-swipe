@@ -21,7 +21,27 @@ const kindOf = name => KINDS[extOf(name)] || 'other';
 // Half-finished downloads, Office lock files and Windows' own files are not the user's to sort.
 const ignored = name => /^(~\$|\.)|^(desktop\.ini|thumbs\.db)$|\.(crdownload|part|partial|tmp|download)$/i.test(name);
 
-async function list(dir) {
+const MAX_FILES = 20000;
+const skippedDir = name => /^[.$]|^(node_modules|System Volume Information)$/i.test(name);
+
+/** Files in a folder, and with deep also in the folders under it. Links to other places are not followed. */
+async function list(dir, deep = false) {
+  const out = await listOne(dir);
+  if (!deep) return out;
+  const waiting = [dir];
+  while (waiting.length && out.length < MAX_FILES) {
+    const at = waiting.shift();
+    const subs = (await fs.readdir(at, { withFileTypes: true }).catch(() => [])).filter(e => e.isDirectory() && !skippedDir(e.name));
+    for (const s of subs) {
+      const p = path.join(at, s.name);
+      waiting.push(p);
+      out.push(...await listOne(p).catch(() => [])); // a folder without permission does not stop the rest
+    }
+  }
+  return out.slice(0, MAX_FILES);
+}
+
+async function listOne(dir) {
   const out = [];
   const entries = (await fs.readdir(dir, { withFileTypes: true })).filter(e => e.isFile() && !ignored(e.name));
   await Promise.all(entries.map(async e => {
@@ -112,12 +132,13 @@ function cleanName(raw, stem) {
 
 const folders = async dir => (await fs.readdir(dir, { withFileTypes: true })).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name);
 
-/** Moves into a direct subfolder, so it is always the same disk and one atomic rename. Says whether the folder is new. */
-async function moveInto(from, name) {
+/** Moves into a folder directly under root. Says whether the folder is new. */
+async function moveInto(from, name, root = path.dirname(from)) {
   name = name.trim();
   const err = nameError(name, '') || (/\.$/.test(name) ? 'שם תיקייה לא יכול להסתיים בנקודה' : null);
   if (err) throw new Error(err);
-  const dir = path.join(path.dirname(from), name);
+  const dir = path.join(root, name);
+  if (dir.toLowerCase() === path.dirname(from).toLowerCase()) throw new Error('הקובץ כבר נמצא בתיקייה הזאת');
   const created = await fs.mkdir(dir).then(() => true, e => { if (e.code === 'EEXIST') return false; throw e; });
   try {
     // A junction could lead to another disk or a share.
@@ -170,7 +191,7 @@ async function readHead(file, max) {
 
 /** Decisions on disk. A decision holds only for the exact file it was made on: same size, same modified time. */
 class Decisions {
-  constructor(file) { this.file = file; this.items = {}; this.folder = null; this.shortcuts = []; this.office = false; this.queue = Promise.resolve(); }
+  constructor(file) { this.file = file; this.items = {}; this.folder = null; this.shortcuts = []; this.office = false; this.deep = false; this.queue = Promise.resolve(); }
   async load() {
     try { Object.assign(this, JSON.parse(await fs.readFile(this.file, 'utf8'))); } catch (e) {
       // A damaged file is set aside, never overwritten.
@@ -178,7 +199,7 @@ class Decisions {
     }
   }
   save() {
-    const text = JSON.stringify({ folder: this.folder, shortcuts: this.shortcuts, office: this.office, items: this.items });
+    const text = JSON.stringify({ folder: this.folder, shortcuts: this.shortcuts, office: this.office, deep: this.deep, items: this.items });
     const write = async () => { await fs.writeFile(this.file + '.new', text); await fs.rename(this.file + '.new', this.file); };
     return this.queue = this.queue.catch(() => {}).then(write);
   }
@@ -188,4 +209,7 @@ class Decisions {
   move(from, to) { if (this.items[from] && from !== to) { this.items[to] = this.items[from]; delete this.items[from]; } return this.save(); }
 }
 
-module.exports = { list, folders, rename, moveInto, moveTo, copyMove, place, duplicates, cleanName, nameError, zipNames, decode, readHead, kindOf, extOf, Decisions };
+/** Is p somewhere under dir? */
+const within = (dir, p) => { const r = path.relative(dir, p); return !!r && r !== '..' && !r.startsWith('..' + path.sep) && !path.isAbsolute(r); };
+
+module.exports = { MAX_FILES, within, list, folders, rename, moveInto, moveTo, copyMove, place, duplicates, cleanName, nameError, zipNames, decode, readHead, kindOf, extOf, Decisions };

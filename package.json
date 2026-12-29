@@ -1,7 +1,7 @@
 {
   "name": "folder-swipe",
   "productName": "Folder Swipe",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
   "main": "main.js",
   "scripts": {
